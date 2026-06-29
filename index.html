@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IntelligenzIT — Digital Worker Factory · System Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B1220;
+    --bg2:#0E1730;
+    --surface:#14203B;
+    --surface2:#182748;
+    --line:#283656;
+    --ink:#E9EEF9;
+    --muted:#93A1C4;
+    --faint:#5E6E96;
+    --ship:#36D6B8;   /* delivered / live */
+    --build:#F2B14B;  /* in build */
+    --plan:#707FAE;   /* planned */
+    --core:#5B8CFF;   /* structure / hub */
+    --accent:#FF6A53; /* you are here */
+    --shadow:0 18px 40px -18px rgba(0,0,0,.7);
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1200px 700px at 78% -10%, rgba(91,140,255,.10), transparent 60%),
+      radial-gradient(900px 600px at 0% 110%, rgba(54,214,184,.07), transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Inter",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  /* faint blueprint dot grid */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:radial-gradient(rgba(120,140,190,.10) 1px, transparent 1px);
+    background-size:26px 26px;
+    mask-image:linear-gradient(180deg, rgba(0,0,0,.5), rgba(0,0,0,.18) 60%, transparent);
+  }
+
+  .wrap{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding:26px 22px 40px}
+
+  /* ---------- header ---------- */
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px 28px;justify-content:space-between;margin-bottom:22px}
+  .brand .eyebrow{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;letter-spacing:.28em;
+    text-transform:uppercase;color:var(--core);margin:0 0 8px;font-weight:600;
+  }
+  .brand h1{
+    font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:clamp(24px,3.4vw,38px);
+    line-height:1.02;margin:0;letter-spacing:-.015em;
+  }
+  .brand h1 span{color:var(--muted);font-weight:400}
+  .brand p{margin:9px 0 0;color:var(--muted);font-size:14px;max-width:52ch;line-height:1.5}
+
+  .nowchip{
+    background:linear-gradient(180deg,var(--surface),var(--bg2));
+    border:1px solid var(--line);border-radius:14px;padding:13px 16px;min-width:230px;
+    box-shadow:var(--shadow);
+  }
+  .nowchip .lbl{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);font-weight:600}
+  .nowchip .val{font-family:"Space Grotesk",sans-serif;font-size:17px;font-weight:600;margin-top:4px}
+  .nowchip .sub{color:var(--muted);font-size:12.5px;margin-top:3px}
+
+  /* ---------- legend ---------- */
+  .legend{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:0 0 16px;font-size:12.5px;color:var(--muted)}
+  .legend .item{display:inline-flex;align-items:center;gap:7px}
+  .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .dot.ship{background:var(--ship)} .dot.build{background:var(--build)}
+  .dot.plan{background:var(--plan)} .dot.core{background:var(--core)}
+  .dot.here{background:var(--accent)}
+  .legend .sep{width:1px;height:14px;background:var(--line)}
+
+  /* ---------- main grid ---------- */
+  .board{display:grid;grid-template-columns:1fr 348px;gap:18px;align-items:stretch}
+  @media(max-width:920px){.board{grid-template-columns:1fr}}
+
+  /* ---------- graph ---------- */
+  .graphcard{
+    position:relative;background:linear-gradient(180deg,rgba(20,32,59,.5),rgba(11,18,32,.5));
+    border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);
+  }
+  .graphcard .tag{
+    position:absolute;top:12px;left:14px;z-index:5;font-family:"JetBrains Mono",monospace;
+    font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);
+  }
+  #graph{position:relative;width:100%;height:560px}
+  @media(max-width:920px){
+    #graph{height:600px}
+    .graphscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    #graph{min-width:680px}
+  }
+
+  svg.edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .edge{fill:none;stroke-linecap:round}
+  .edge.solid{stroke-width:1.6}
+  .edge.dash{stroke-width:1.3;stroke-dasharray:2 7;opacity:.55}
+
+  .node{
+    position:absolute;transform:translate(-50%,-50%);z-index:3;cursor:pointer;
+    background:linear-gradient(180deg,var(--surface),var(--bg2));
+    border:1px solid var(--line);border-radius:13px;padding:10px 13px;text-align:left;
+    color:var(--ink);font-family:inherit;min-width:120px;max-width:172px;
+    transition:transform .14s ease, border-color .14s ease, box-shadow .14s ease;
+    outline:none;
+  }
+  .node:hover,.node:focus-visible{transform:translate(-50%,-50%) translateY(-2px);box-shadow:0 14px 26px -14px rgba(0,0,0,.7)}
+  .node:focus-visible{border-color:var(--ink)}
+  .node.active{box-shadow:0 0 0 1.5px var(--accent), 0 14px 26px -14px rgba(0,0,0,.7)}
+  .node .role{font-family:"JetBrains Mono",monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+  .node .nm{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:15px;line-height:1.05;letter-spacing:-.01em}
+  .node .st{display:inline-flex;align-items:center;gap:6px;margin-top:7px;font-size:11px;color:var(--muted)}
+  .node .st .dot{width:7px;height:7px}
+
+  .node.core{border-color:rgba(91,140,255,.45);background:linear-gradient(180deg,#16264c,#0e1a36)}
+  .node.core .nm{font-size:16px;color:#cfe0ff}
+  .node.lg{max-width:230px;min-width:200px}
+
+  /* status accent bar on left of node */
+  .node::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--ec,transparent)}
+  .node[data-status="ship"]{--ec:var(--ship)} .node[data-status="build"]{--ec:var(--build)}
+  .node[data-status="plan"]{--ec:var(--plan)} .node[data-status="core"]{--ec:var(--core)}
+
+  /* live pulse for shipped/building nodes */
+  @keyframes pulse{0%{box-shadow:0 0 0 0 var(--pc)}70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .node .livedot{position:relative}
+  .node[data-status="ship"] .livedot::after,
+  .node[data-status="build"] .livedot::after{
+    content:"";position:absolute;inset:-3px;border-radius:50%;
+    --pc:rgba(54,214,184,.5);animation:pulse 2.6s infinite;
+  }
+  .node[data-status="build"] .livedot::after{--pc:rgba(242,177,75,.45)}
+
+  /* ---------- inspector ---------- */
+  .inspect{
+    background:linear-gradient(180deg,var(--surface),var(--bg2));
+    border:1px solid var(--line);border-radius:18px;padding:20px 20px 22px;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;
+  }
+  .inspect .ikicker{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+  .inspect h2{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:22px;letter-spacing:-.015em;margin:7px 0 0;line-height:1.05}
+  .badge{display:inline-flex;align-items:center;gap:7px;margin-top:11px;font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:.05em;text-transform:uppercase;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink)}
+  .badge .dot{width:8px;height:8px}
+  .inspect .body{margin-top:14px;font-size:13.7px;line-height:1.62;color:#cdd6ee}
+  .facts{margin-top:16px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:9px}
+  .facts .f{display:flex;gap:10px;font-size:12.6px;line-height:1.4}
+  .facts .f .k{font-family:"JetBrains Mono",monospace;color:var(--muted);min-width:74px;flex:none;letter-spacing:.02em}
+  .facts .f .v{color:var(--ink)}
+  .facts .f .v code{font-family:"JetBrains Mono",monospace;font-size:11.6px;color:#bcd0ff;background:rgba(91,140,255,.10);padding:2px 6px;border-radius:6px;border:1px solid rgba(91,140,255,.18)}
+  .hint{margin-top:auto;padding-top:16px;color:var(--faint);font-size:12px;display:flex;align-items:center;gap:8px}
+  .hint .k{font-family:"JetBrains Mono",monospace;border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--muted)}
+
+  /* ---------- roadmap spine ---------- */
+  .roadmap{margin-top:20px;background:linear-gradient(180deg,rgba(20,32,59,.45),rgba(11,18,32,.45));
+    border:1px solid var(--line);border-radius:18px;padding:20px 22px 24px;box-shadow:var(--shadow)}
+  .roadmap .rhead{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+  .roadmap .rhead .t{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:16px}
+  .roadmap .rhead .s{font-size:12.5px;color:var(--muted)}
+  .spine{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .spine .rail{position:absolute;left:6%;right:6%;top:11px;height:2px;background:var(--line);border-radius:2px}
+  .spine .railfill{position:absolute;left:6%;width:18%;top:11px;height:2px;background:linear-gradient(90deg,var(--ship),var(--build));border-radius:2px}
+  .milestone{position:relative;padding-top:30px}
+  .milestone .pin{position:absolute;top:4px;left:0;width:16px;height:16px;border-radius:50%;background:var(--bg);border:2px solid var(--plan);z-index:2}
+  .milestone.done .pin{border-color:var(--ship);background:var(--ship)}
+  .milestone.target .pin{border-color:var(--build);box-shadow:0 0 0 4px rgba(242,177,75,.18)}
+  .milestone .mid{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.16em;color:var(--muted);font-weight:600}
+  .milestone.done .mid{color:var(--ship)} .milestone.target .mid{color:var(--build)}
+  .milestone .mtitle{font-size:13px;margin-top:4px;line-height:1.4;color:var(--ink);font-weight:500;max-width:24ch}
+  .milestone .mtitle small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px}
+
+  .herepin{position:absolute;top:-12px;left:calc(6% + 18%);transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .herepin .lab{font-family:"JetBrains Mono",monospace;font-size:9.5px;letter-spacing:.16em;font-weight:600;color:var(--accent);white-space:nowrap}
+  .herepin .stem{width:2px;height:13px;background:var(--accent)}
+  .herepin .knob{width:11px;height:11px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(255,106,83,.6);animation:pulse2 2.4s infinite}
+  @keyframes pulse2{0%{box-shadow:0 0 0 0 rgba(255,106,83,.55)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  @media(max-width:680px){
+    .spine{grid-template-columns:1fr;gap:0}
+    .spine .rail,.spine .railfill,.herepin{display:none}
+    .milestone{padding:12px 0 12px 22px;border-left:2px solid var(--line)}
+    .milestone.done{border-color:var(--ship)} .milestone.target{border-color:var(--build)}
+    .milestone .pin{top:14px;left:-9px}
+  }
+
+  footer{margin-top:18px;color:var(--faint);font-size:11.5px;font-family:"JetBrains Mono",monospace;letter-spacing:.04em}
+
+  @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <p class="eyebrow">IntelligenzIT · System Map</p>
+      <h1>Enterprise Digital Worker Factory <span>— what we’re building, and where we are</span></h1>
+      <p>Proprietary autonomous Digital FTEs for Life Sciences, IT Security &amp; HR. Full-code on LangGraph. Tap any node to inspect it.</p>
+    </div>
+    <div class="nowchip">
+      <div class="lbl">You are here</div>
+      <div class="val">Past M3 → building toward M6</div>
+      <div class="sub">1 of 5 agents shipped · DPI in build · 3 engagements live</div>
+    </div>
+  </header>
+
+  <div class="legend">
+    <span class="item"><span class="dot core"></span>Core / hub</span>
+    <span class="item"><span class="dot ship"></span>Delivered / live</span>
+    <span class="item"><span class="dot build"></span>In build</span>
+    <span class="item"><span class="dot plan"></span>Planned</span>
+    <span class="sep"></span>
+    <span class="item"><span class="dot here"></span>Current position</span>
+  </div>
+
+  <div class="board">
+    <div class="graphcard">
+      <span class="tag">factory map · core → verticals → workers → measurement</span>
+      <div class="graphscroll">
+        <div id="graph">
+          <svg class="edges" id="edges" preserveAspectRatio="none"></svg>
+          <!-- nodes injected by JS -->
+        </div>
+      </div>
+    </div>
+
+    <aside class="inspect" id="inspect" aria-live="polite">
+      <!-- inspector injected by JS -->
+    </aside>
+  </div>
+
+  <section class="roadmap" aria-label="Roadmap flow">
+    <div class="rhead">
+      <span class="t">Roadmap flow — M3 · M6 · M9 · M12</span>
+      <span class="s">12-month build to 20+ Digital Workers in production</span>
+    </div>
+    <div class="spine">
+      <div class="rail"></div>
+      <div class="railfill"></div>
+      <div class="herepin"><span class="lab">YOU ARE HERE</span><span class="stem"></span><span class="knob"></span></div>
+
+      <div class="milestone done">
+        <span class="pin"></span>
+        <div class="mid">M3 · DONE</div>
+        <div class="mtitle">Team, core architecture, first PoC<small>Chandra delivered &amp; demoed on real AWS data</small></div>
+      </div>
+      <div class="milestone target">
+        <span class="pin"></span>
+        <div class="mid">M6 · TARGET</div>
+        <div class="mtitle">Secured environment · 5 enterprise agents<small>4 workers to build · DPI to harden</small></div>
+      </div>
+      <div class="milestone">
+        <span class="pin"></span>
+        <div class="mid">M9</div>
+        <div class="mtitle">Full consulting model · autonomous operations</div>
+      </div>
+      <div class="milestone">
+        <span class="pin"></span>
+        <div class="mid">M12</div>
+        <div class="mtitle">20+ Digital Workers in production</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>LangGraph · AWS + Claude Sonnet on Bedrock · Claude Code CLI · Postgres/RDS · Streamlit — full-code, no low-code wrappers</footer>
+</div>
+
+<script>
+/* ---------- node positions (% of graph container) ---------- */
+const NODES = [
+  { id:"core",   x:24, y:14, status:"core",  cls:"core",
+    role:"Orchestration core", name:"Digital Worker Factory", st:"Operational" },
+
+  { id:"chandra",x:14, y:46, status:"ship",  role:"Cloud Engineering", name:"Chandra", st:"Delivered (PoC)", live:true },
+  { id:"vajra",  x:38, y:46, status:"plan",  role:"IT Security",       name:"Vajra",   st:"Planned" },
+  { id:"mira",   x:60, y:46, status:"plan",  role:"HR Ops",            name:"Mira",    st:"Planned" },
+  { id:"avani",  x:82, y:46, status:"plan",  role:"Life Sciences",     name:"Avani",   st:"Planned" },
+
+  { id:"dpi",    x:48, y:80, status:"build", cls:"lg", role:"Measurement platform", name:"DPI — Digital Performance Index", st:"In build", live:true },
+
+  { id:"regen",  x:62, y:14, status:"ship",  role:"Engagement · US",    name:"Regeneron",   st:"PoC delivered", live:true },
+  { id:"smart",  x:80, y:14, status:"build", role:"Engagement · EU",    name:"smart Europe",st:"Building", live:true },
+  { id:"eid",    x:95, y:24, status:"plan",  role:"Engagement · India", name:"EID Parry",   st:"Discovery" },
+];
+
+/* ---------- edges ---------- */
+const EDGES = [
+  ["core","chandra","solid","ship"], ["core","vajra","solid","plan"],
+  ["core","mira","solid","plan"],    ["core","avani","solid","plan"],
+  ["chandra","dpi","dash","ship"], ["vajra","dpi","dash","plan"],
+  ["mira","dpi","dash","plan"],    ["avani","dpi","dash","plan"],
+  ["regen","chandra","solid","ship"], ["smart","core","solid","build"], ["eid","core","solid","plan"],
+];
+
+const STROKE = { ship:"#36D6B8", build:"#F2B14B", plan:"#4a5a82", core:"#5B8CFF" };
+const DOTCLS = { ship:"ship", build:"build", plan:"plan", core:"core" };
+
+/* ---------- inspector content ---------- */
+const INFO = {
+  overview:{
+    kicker:"Snapshot", title:"Where we are", status:"build", statusLabel:"Building toward M6",
+    body:"Past the M3 gate. The core factory is live on LangGraph, and the first Digital Worker — Chandra — is delivered as a working PoC and demoed on real AWS data. The measurement platform, DPI, is in active build. Three client engagements are running: one delivered PoC, two in discovery and build. Next gate is M6 — a secured environment and five enterprise-grade agents.",
+    facts:[["Agents","1 of 5 shipped (Chandra)"],["Platform","DPI in build"],["Engagements","Regeneron · smart Europe · EID Parry"],["Next gate","M6"]]
+  },
+  core:{
+    kicker:"Orchestration core", title:"Digital Worker Factory", status:"core", statusLabel:"Operational",
+    body:"Builds proprietary, autonomous Digital FTEs for Life Sciences, IT Security and HR. Every worker is full-code on a single orchestration framework — no low-code wrappers. The repo is structured so a new vertical or client reuses the same core, which is what makes five-then-twenty workers tractable.",
+    facts:[["Orchestr.","LangGraph (sole)"],["Compute","AWS · Claude Sonnet on Bedrock"],["Build","Claude Code CLI · full-code"],["Repo","<code>core/ → verticals/ → clients/ → agents/</code>"]]
+  },
+  chandra:{
+    kicker:"Cloud Engineering · Worker 1", title:"Chandra", status:"ship", statusLabel:"Delivered (PoC)",
+    body:"The first Digital Worker. Manages cloud across five KRAs — cost, security, compliance, performance, reliability — using boto3 tool sets over real AWS accounts. Delivered as a PoC for Regeneron and demoed scoring live AWS cost data. Hero scenario: told to cut cost, it refuses to terminate a GxP-validated genomics job — restraint as proof of judgment, not just automation.",
+    facts:[["KRAs","cost · security · compliance · performance · reliability"],["Client","Regeneron"],["Bar","≥80% recall on seeded misconfigs"]]
+  },
+  vajra:{
+    kicker:"IT Security", title:"Vajra · SOC Analyst", status:"plan", statusLabel:"Planned",
+    body:"Planned security worker — a SOC-analyst Digital FTE for the IT Security vertical. Reuses the factory core; scoped after the security environment is hardened on the path to M6.",
+    facts:[["Vertical","IT Security"],["Sequence","after secured environment"]]
+  },
+  mira:{
+    kicker:"HR", title:"Mira · HR Ops", status:"plan", statusLabel:"Planned",
+    body:"Planned HR-operations worker. Same factory core, HR-specific tools and KRAs. Sequenced behind the security and life-sciences wedges.",
+    facts:[["Vertical","HR"],["Sequence","post-wedge"]]
+  },
+  avani:{
+    kicker:"Life Sciences", title:"Avani · Clinical Trials", status:"plan", statusLabel:"Planned",
+    body:"Planned clinical-trials worker for Life Sciences. The Regeneron relationship — served today by Chandra — is the wedge into this vertical.",
+    facts:[["Vertical","Life Sciences"],["Wedge","Regeneron (via Chandra)"]]
+  },
+  dpi:{
+    kicker:"Measurement platform", title:"DPI — Digital Performance Index", status:"build", statusLabel:"In build",
+    body:"Flagship platform that scores every Digital Worker on one index, 0–100, benchmarked in dollars against a human FTE. Each dimension is backed by real data tools via a bring-your-own-connector (MCP) model with tunable weights. Quality (Q) and Value/Validation (V) are the weakest dimensions today — both gated on real ground truth, the same gap flagged at Regeneron.",
+    facts:[["Formula","<code>PI = (P×Q×1.5E) + (G×1.5R) + (C×V)</code>"],["Scale","0–100, $ vs human-FTE"],["Weak spots","Q · V (ground truth)"]]
+  },
+  regen:{
+    kicker:"Engagement · Life Sciences · US", title:"Regeneron", status:"ship", statusLabel:"PoC delivered",
+    body:"First enterprise engagement. Chandra PoC delivered and demoed on real AWS cost data. Drove the DPI direction — agents need real data and real problems, not synthetic scores.",
+    facts:[["Worker","Chandra"],["Stage","PoC delivered"],["Contact","Rajiv"]]
+  },
+  smart:{
+    kicker:"Engagement · EU", title:"smart Europe", status:"build", statusLabel:"Building",
+    body:"Two Digital FTEs on LangGraph plus an n8n integration layer — deterministic plumbing, kept explicitly separate from the full-code product. Five use cases mapped: order ingestion, outlet change requests, product / PNO18 changes, SIM activation & unpairing, and cross-system consistency.",
+    facts:[["Scope","2 Digital FTEs + n8n"],["Use cases","5 mapped"],["Stakeholders","Joerg · Hido"]]
+  },
+  eid:{
+    kicker:"Engagement · India", title:"EID Parry", status:"plan", statusLabel:"Discovery",
+    body:"Discovery phase. The Narada email agent was demoed to the client-side lead; a Power BI + Microsoft Fabric analytics agent is proposed as a follow-on.",
+    facts:[["Demoed","Narada (email)"],["Proposed","Fabric analytics"],["Contact","Ranga"]]
+  }
+};
+
+/* ---------- render nodes ---------- */
+const graph = document.getElementById("graph");
+NODES.forEach(n=>{
+  const b=document.createElement("button");
+  b.className="node"+(n.cls?(" "+n.cls):"");
+  b.dataset.id=n.id; b.dataset.status=n.status;
+  b.style.left=n.x+"%"; b.style.top=n.y+"%";
+  b.innerHTML=`<div class="role">${n.role}</div>
+    <div class="nm">${n.name}</div>
+    <div class="st"><span class="dot ${DOTCLS[n.status]} ${n.live?"livedot":""}"></span>${n.st}</div>`;
+  b.addEventListener("click",()=>select(n.id));
+  graph.appendChild(b);
+});
+
+/* ---------- inspector ---------- */
+const inspect=document.getElementById("inspect");
+function render(key){
+  const d=INFO[key]||INFO.overview;
+  const facts=d.facts.map(f=>`<div class="f"><span class="k">${f[0]}</span><span class="v">${f[1]}</span></div>`).join("");
+  inspect.innerHTML=`
+    <div class="ikicker">${d.kicker}</div>
+    <h2>${d.title}</h2>
+    <span class="badge"><span class="dot ${DOTCLS[d.status]}"></span>${d.statusLabel}</span>
+    <div class="body">${d.body}</div>
+    <div class="facts">${facts}</div>
+    <div class="hint"><span class="k">tap</span> a node to inspect · showing ${key==="overview"?"current state":"selection"}</div>`;
+}
+function select(id){
+  document.querySelectorAll(".node").forEach(el=>el.classList.toggle("active",el.dataset.id===id));
+  render(id);
+}
+render("overview");
+
+/* ---------- draw edges (measured pixel positions, redrawn on resize) ---------- */
+const svg=document.getElementById("edges");
+function center(id){
+  const el=document.querySelector('.node[data-id="'+id+'"]');
+  const g=graph.getBoundingClientRect(), r=el.getBoundingClientRect();
+  return { x:r.left-g.left+r.width/2, y:r.top-g.top+r.height/2 };
+}
+function drawEdges(){
+  const g=graph.getBoundingClientRect();
+  svg.setAttribute("viewBox",`0 0 ${g.width} ${g.height}`);
+  let p="";
+  EDGES.forEach(([a,bn,kind,col])=>{
+    const A=center(a), B=center(bn);
+    p+=`<line class="edge ${kind}" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${STROKE[col]}"></line>`;
+  });
+  svg.innerHTML=p;
+}
+function relayout(){ requestAnimationFrame(drawEdges); }
+window.addEventListener("resize",relayout);
+window.addEventListener("load",relayout);
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(relayout);}
+setTimeout(drawEdges,60); setTimeout(drawEdges,300);
+const gs=document.querySelector(".graphscroll");
+if(gs) gs.addEventListener("scroll",()=>{},{passive:true});
+</script>
+</body>
+</html>
